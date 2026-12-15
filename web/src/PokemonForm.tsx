@@ -90,7 +90,7 @@ export function PokemonForm({ initial, onSaved, onCancel }: Props) {
           <option value="">選択してください</option>
           {options.map((o) => (
             <option key={o.id} value={o.id}>
-              {String(o.id).padStart(3, '0')} {o.name}
+              {String(o.id).padStart(3, '0')} {o.name_ja ?? o.name}
             </option>
           ))}
         </select>

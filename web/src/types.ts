@@ -46,7 +46,9 @@ export type PokemonInput = {
   memo: string
 }
 
-export type SpeciesOption = { id: number; name: string }
+export type SpeciesOption = { id: number; name: string; name_ja?: string | null; go?: boolean }
 
 // Rails の検証エラー: { level: ["は 1 以上..."], ... }
 export type FieldErrors = Record<string, string[]>
+
+export type User = { id: number; username: string }

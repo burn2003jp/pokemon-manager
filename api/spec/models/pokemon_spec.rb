@@ -1,8 +1,9 @@
 require "rails_helper"
 
 RSpec.describe Pokemon, type: :model do
-  let(:species) { Species.create!(id: 25, name: "pikachu", name_ja: "ピカチュウ", types: ["electric"], image_url: "http://x/25.png") }
-  let(:valid) { { species: species, nickname: "ピカ", cp: 500, level: 20, iv_attack: 15, iv_defense: 15, iv_stamina: 15, gender: "male", memo: "" } }
+  let(:species) { Species.create!(id: 25, name: "pikachu", name_ja: "ピカチュウ", types: [ "electric" ], image_url: "http://x/25.png") }
+  let(:user) { User.create!(username: "taro", webauthn_id: WebAuthn.generate_user_id) }
+  let(:valid) { { user: user, species: species, nickname: "ピカ", cp: 500, level: 20, iv_attack: 15, iv_defense: 15, iv_stamina: 15, gender: "male", memo: "" } }
 
   it("正常なら有効") { expect(Pokemon.new(valid)).to be_valid }
   it("GOレベル 51 は無効") { expect(Pokemon.new(valid.merge(level: 51))).not_to be_valid }
@@ -24,7 +25,7 @@ RSpec.describe Pokemon, type: :model do
   describe "絞り込み" do
     before do
       Pokemon.create!(valid)
-      fire = Species.create!(id: 4, name: "charmander", name_ja: "ヒトカゲ", types: ["fire"], image_url: "http://x/4.png")
+      fire = Species.create!(id: 4, name: "charmander", name_ja: "ヒトカゲ", types: [ "fire" ], image_url: "http://x/4.png")
       Pokemon.create!(valid.merge(species: fire, nickname: "メラ"))
     end
     it("名前(日本語図鑑名)で検索") { expect(Pokemon.search("ヒトカ").count).to eq 1 }

@@ -4,8 +4,9 @@ services:
   - type: web
     name: pokemon-api
     runtime: docker
-    rootDir: api
-    dockerfilePath: ./Dockerfile.prod
+    # dockerfilePath / dockerContext はリポジトリ直下からの相対パス (rootDir は使わない)
+    dockerfilePath: ./api/Dockerfile.prod
+    dockerContext: ./api
     healthCheckPath: /up
     envVars:
       - key: DATABASE_URL          # Neon の接続文字列 (postgresql://...?sslmode=require)
@@ -13,6 +14,10 @@ services:
       - key: SECRET_KEY_BASE
         generateValue: true        # Render が自動生成
       - key: CORS_ORIGINS          # フロントの URL (例: https://pokemon-web.onrender.com)
+        sync: false
+      - key: WEBAUTHN_RP_ID        # パスキーの RP ID = フロントのホスト名 (例: pokemon-web.onrender.com)
+        sync: false
+      - key: WEBAUTHN_ORIGINS      # フロントの URL (例: https://pokemon-web.onrender.com)
         sync: false
       - key: RAILS_LOG_LEVEL
         value: info

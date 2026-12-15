@@ -3,6 +3,7 @@ class Pokemon < ApplicationRecord
   GENDERS = %w[male female unknown].freeze
   IV_RANGE = 0..15
 
+  belongs_to :user
   belongs_to :species
 
   # Rails 側の検証。失敗すると 422 + errors が JSON で返り、React 側で表示する。
@@ -30,7 +31,7 @@ class Pokemon < ApplicationRecord
   }
   scope :of_type, lambda { |type|
     next all if type.blank?
-    joins(:species).where("species.types @> ?::jsonb", [type].to_json) # jsonb の配列包含 (PostgreSQL)
+    joins(:species).where("species.types @> ?::jsonb", [ type ].to_json) # jsonb の配列包含 (PostgreSQL)
   }
   # 色違いだけ / シャドウだけ 等
   scope :flagged, lambda { |flag|
