@@ -4,8 +4,9 @@ services:
   - type: web
     name: pokemon-api
     runtime: docker
-    rootDir: api
-    dockerfilePath: ./Dockerfile.prod
+    # dockerfilePath / dockerContext はリポジトリ直下からの相対パス (rootDir は使わない)
+    dockerfilePath: ./api/Dockerfile.prod
+    dockerContext: ./api
     healthCheckPath: /up
     envVars:
       - key: DATABASE_URL          # Neon の接続文字列 (postgresql://...?sslmode=require)
