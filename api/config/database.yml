@@ -15,8 +15,7 @@ test:
   <<: *default
   database: api_test<%= ENV["TEST_ENV_NUMBER"] %>
 
+# 本番 (Render + Neon): 接続先は環境変数 DATABASE_URL で指定する。
+# Neon の接続文字列には ?sslmode=require が含まれる。URL の内容がこの設定より優先される。
 production:
   <<: *default
-  database: api_production
-  username: api
-  password: <%= ENV["API_DATABASE_PASSWORD"] %>

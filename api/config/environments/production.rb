@@ -6,6 +6,9 @@ Rails.application.configure do
   # Code is not reloaded between requests.
   config.enable_reloading = false
 
+  # 図鑑一覧のキャッシュ (単一インスタンス前提のメモリ保存)
+  config.cache_store = :memory_store
+
   # Eager load code on boot for better performance and memory savings (ignored by Rake tasks).
   config.eager_load = true
 

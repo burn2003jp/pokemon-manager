@@ -1,0 +1,28 @@
+# Render の Blueprint。Dashboard で「New > Blueprint」からこのリポジトリを選ぶと
+# api (Rails) と web (React 静的サイト) が作成される。DB は Neon (外部) を使う。
+services:
+  - type: web
+    name: pokemon-api
+    runtime: docker
+    rootDir: api
+    dockerfilePath: ./Dockerfile.prod
+    healthCheckPath: /up
+    envVars:
+      - key: DATABASE_URL          # Neon の接続文字列 (postgresql://...?sslmode=require)
+        sync: false                # 値は Dashboard で手入力 (リポジトリに書かない)
+      - key: SECRET_KEY_BASE
+        generateValue: true        # Render が自動生成
+      - key: CORS_ORIGINS          # フロントの URL (例: https://pokemon-web.onrender.com)
+        sync: false
+      - key: RAILS_LOG_LEVEL
+        value: info
+
+  - type: web
+    name: pokemon-web
+    runtime: static
+    rootDir: web
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_URL          # API の URL (例: https://pokemon-api.onrender.com)
+        sync: false

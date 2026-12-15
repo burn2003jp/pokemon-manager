@@ -57,3 +57,19 @@ docker compose run --rm --no-deps web npm test
 
 - 個体値の割合 = (攻 + 防 + HP) / 45。100% は「ひゃくパー」
 - PokéAPI に接続できないと、新しい種類のポケモン登録は `502` になります（取得済みの種類は登録可能）
+
+## デプロイ (Render + Neon)
+
+構成: **Neon**（PostgreSQL）← **Render の Web Service**（Rails API）← **Render の Static Site**（React）。`render.yaml`（Blueprint）に設定を書いてあります。
+
+1. **Neon**: プロジェクトを作成し、接続文字列（`postgresql://...?sslmode=require`）をコピーする
+2. **Render**: Dashboard の *New > Blueprint* でこのリポジトリを選ぶ（GitHub への push が必要）
+3. 環境変数を Dashboard で入力する（秘密の値はリポジトリに書かない）
+   - `pokemon-api` の `DATABASE_URL` … 手順1の Neon の接続文字列
+   - `pokemon-api` の `CORS_ORIGINS` … フロントの URL（例: `https://pokemon-web.onrender.com`）
+   - `pokemon-web` の `VITE_API_URL` … API の URL（例: `https://pokemon-api.onrender.com`）
+   - （`SECRET_KEY_BASE` は Render が自動生成）
+4. デプロイすると、API の起動時にマイグレーション（`db:prepare`）が自動で走る
+5. `VITE_API_URL` はビルド時に埋め込まれるため、変更したら Static Site を再デプロイする
+
+メモ: 無料プランの API はアイドル後の初回アクセスが遅く（スリープ復帰）、Neon も一時停止から復帰に少しかかります。

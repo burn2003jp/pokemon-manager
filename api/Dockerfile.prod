@@ -1,0 +1,12 @@
+# 本番用 (Render) Rails API イメージ。開発用は api/Dockerfile
+FROM ruby:3.4-slim
+RUN apt-get update -qq && apt-get install -y -qq build-essential libyaml-dev libpq-dev git curl \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+ENV RAILS_ENV=production BUNDLE_WITHOUT="development:test" BUNDLE_DEPLOYMENT=1
+COPY Gemfile Gemfile.lock ./
+RUN bundle install
+COPY . .
+EXPOSE 3000
+# 起動時にマイグレーション (db:prepare) してから Puma を起動。ポートは Render が $PORT で渡す
+CMD ["bash", "-c", "bin/rails db:prepare && bin/rails server -b 0.0.0.0 -p ${PORT:-3000}"]
