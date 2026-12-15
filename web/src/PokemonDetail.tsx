@@ -1,5 +1,6 @@
 import { api } from './api'
 import type { Pokemon } from './types'
+import { typesJa } from './typeNames'
 
 type Props = { pokemon: Pokemon; onEdit: () => void; onBack: () => void; onDeleted: () => void }
 
@@ -16,7 +17,7 @@ export function PokemonDetail({ pokemon: p, onEdit, onBack, onDeleted }: Props) 
       <img src={p.species.image_url} alt={p.species.name} width={200} height={200} />
       <dl>
         <dt>種類</dt><dd>{p.species.name_ja ?? p.species.name}（No.{p.species.id}）</dd>
-        <dt>タイプ</dt><dd>{p.species.types.join(', ')}</dd>
+        <dt>タイプ</dt><dd>{typesJa(p.species.types)}</dd>
         <dt>CP</dt><dd>{p.cp}</dd>
         <dt>GOレベル</dt><dd>{p.level}</dd>
         <dt>個体値</dt>

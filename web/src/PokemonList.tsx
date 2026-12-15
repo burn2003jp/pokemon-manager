@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
 import { api } from './api'
 import type { Pokemon } from './types'
+import { TYPES, typeJa, typesJa } from './typeNames'
 
-const TYPES = ['normal', 'fire', 'water', 'electric', 'grass', 'ice', 'fighting', 'poison', 'ground',
-  'flying', 'psychic', 'bug', 'rock', 'ghost', 'dragon', 'dark', 'steel', 'fairy']
 
 type Props = { onSelect: (p: Pokemon) => void; onNew: () => void }
 
@@ -26,7 +25,7 @@ export function PokemonList({ onSelect, onNew }: Props) {
         <input placeholder="名前で検索" aria-label="検索" value={q} onChange={(e) => setQ(e.target.value)} />
         <select aria-label="タイプ" value={type} onChange={(e) => setType(e.target.value)}>
           <option value="">すべてのタイプ</option>
-          {TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+          {TYPES.map((t) => <option key={t} value={t}>{typeJa(t)}</option>)}
         </select>
         <select aria-label="種別" value={flag} onChange={(e) => setFlag(e.target.value)}>
           <option value="">すべて</option>
@@ -58,7 +57,7 @@ export function PokemonList({ onSelect, onNew }: Props) {
                 IV {p.iv_percent}%{p.iv_percent === 100 && ' 💯'}
                 {p.lucky && ' 🍀'}{p.shadow && ' 👿'}
               </span>
-              <span>{p.species.types.join(', ')}</span>
+              <span>{typesJa(p.species.types)}</span>
             </button>
           </li>
         ))}

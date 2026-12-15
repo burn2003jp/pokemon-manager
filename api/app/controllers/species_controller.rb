@@ -4,7 +4,8 @@ class SpeciesController < ApplicationController
     list = Rails.cache.fetch("species_list", expires_in: 1.day) do
       PokeApi.species_list
     end
-    render json: list
+    # go: ポケモンGO に実装済みか (キャッシュ対象外。go_dex.json の更新を即反映するため)
+    render json: list.map { |sp| sp.merge(go: GoDex.available?(sp[:id])) }
   rescue PokeApi::Error
     render json: { error: "PokéAPI に接続できません" }, status: :bad_gateway
   end

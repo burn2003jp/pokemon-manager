@@ -15,7 +15,7 @@ RSpec.describe "Species API", type: :request do
     allow(PokeApi).to receive(:species_list).and_return([ { id: 25, name: "pikachu", name_ja: "ピカチュウ" } ])
     get "/api/species", headers: headers
     expect(response).to have_http_status(:ok)
-    expect(JSON.parse(response.body)).to eq [ { "id" => 25, "name" => "pikachu", "name_ja" => "ピカチュウ" } ]
+    expect(JSON.parse(response.body)).to eq [ { "id" => 25, "name" => "pikachu", "name_ja" => "ピカチュウ", "go" => true } ]
   end
 
   it "PokéAPI に繋がらないとき 502 を返す" do
