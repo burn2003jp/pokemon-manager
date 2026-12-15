@@ -15,6 +15,10 @@ services:
         generateValue: true        # Render が自動生成
       - key: CORS_ORIGINS          # フロントの URL (例: https://pokemon-web.onrender.com)
         sync: false
+      - key: WEBAUTHN_RP_ID        # パスキーの RP ID = フロントのホスト名 (例: pokemon-web.onrender.com)
+        sync: false
+      - key: WEBAUTHN_ORIGINS      # フロントの URL (例: https://pokemon-web.onrender.com)
+        sync: false
       - key: RAILS_LOG_LEVEL
         value: info
 
