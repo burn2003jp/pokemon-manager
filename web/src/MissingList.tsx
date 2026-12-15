@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api } from './api'
+import { api, type GoDexInfo } from './api'
 import type { SpeciesOption } from './types'
 
 // 図鑑(全国 1〜1025)のうち、まだ持っていないポケモンの一覧。
@@ -13,15 +13,35 @@ export function MissingList() {
   const [goOnly, setGoOnly] = useState(true)
   const [q, setQ] = useState('')
   const [error, setError] = useState('')
+  const [goDex, setGoDex] = useState<GoDexInfo | null>(null)
+  const [updating, setUpdating] = useState(false)
+  const [notice, setNotice] = useState('')
 
   useEffect(() => {
-    Promise.all([api.species(), api.list({ q: '', type: '', flag: '', sort: 'newest' })])
-      .then(([all, mine]) => {
+    Promise.all([api.species(), api.list({ q: '', type: '', flag: '', sort: 'newest' }), api.goDex()])
+      .then(([all, mine, info]) => {
         setSpecies(all)
         setOwned(new Set(mine.map((p) => p.species.id)))
+        setGoDex(info)
       })
       .catch(() => setError('図鑑の取得に失敗しました'))
   }, [])
+
+  // 「ポケモンGO 対応リスト」を外部データから取り直す (1時間以内に更新済みなら取り直さない)
+  async function updateGoDex() {
+    setUpdating(true)
+    setNotice('')
+    try {
+      const info = await api.refreshGoDex()
+      setGoDex(info)
+      setSpecies(await api.species())
+      setNotice(info.refreshed ? '更新しました' : '1時間以内に更新済みのため、そのまま使います')
+    } catch {
+      setNotice('更新に失敗しました。しばらくしてからお試しください')
+    } finally {
+      setUpdating(false)
+    }
+  }
 
   if (error) return <p className="error" role="alert">{error}</p>
   if (!species) return <p>読み込み中...</p>
@@ -41,6 +61,11 @@ export function MissingList() {
           ポケモンGO未実装を除く
         </label>
       </div>
+      <p>
+        GO 対応リスト: {goDex?.updated_at ? new Date(goDex.updated_at).toLocaleDateString('ja-JP') : '—'} 時点（{goDex?.count ?? 0} 種）{' '}
+        <button type="button" onClick={updateGoDex} disabled={updating}>{updating ? '更新中...' : 'リストを更新'}</button>
+        {notice && <span role="status"> {notice}</span>}
+      </p>
       <p>所持 {ownedCount} / {target.length} 種（未所持 {target.length - ownedCount} 種）</p>
       {missing.length === 0 && <p>該当するポケモンはいません。</p>}
       <ul className="cards">

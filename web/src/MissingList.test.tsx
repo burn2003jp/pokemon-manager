@@ -14,7 +14,7 @@ afterEach(() => vi.restoreAllMocks())
 
 it('持っていないポケモンだけを表示し、GO未実装は切り替えで出し入れできる', async () => {
   globalThis.fetch = vi.fn(async (url: RequestInfo | URL) =>
-    new Response(JSON.stringify(String(url).includes('/api/species') ? species : mine), { status: 200 })) as unknown as typeof fetch
+    new Response(JSON.stringify(String(url).includes('/api/species') ? species : String(url).includes('/api/go_dex') ? { updated_at: '2026-12-15T00:00:00Z', count: 2 } : mine), { status: 200 })) as unknown as typeof fetch
   render(<MissingList />)
   expect(await screen.findByText('フシギダネ')).toBeInTheDocument()
   expect(screen.queryByText('ピカチュウ')).not.toBeInTheDocument() // 所持済み
@@ -23,4 +23,18 @@ it('持っていないポケモンだけを表示し、GO未実装は切り替�
 
   await userEvent.click(screen.getByLabelText('ポケモンGO未実装を除く'))
   expect(screen.getByText('イダイトウ')).toBeInTheDocument()
+})
+
+it('リストを更新ボタンで GO 対応リストを取り直す', async () => {
+  const calls: string[] = []
+  globalThis.fetch = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+    const u = String(url)
+    calls.push(`${init?.method ?? 'GET'} ${u.replace(/^.*\/api/, '/api')}`)
+    const body = u.includes('/api/species') ? species : u.includes('/api/go_dex') ? { updated_at: '2026-12-15T00:00:00Z', count: 2, refreshed: true } : mine
+    return new Response(JSON.stringify(body), { status: 200 })
+  }) as unknown as typeof fetch
+  render(<MissingList />)
+  await userEvent.click(await screen.findByRole('button', { name: 'リストを更新' }))
+  expect(await screen.findByText(/更新しました/)).toBeInTheDocument()
+  expect(calls).toContain('POST /api/go_dex/refresh')
 })

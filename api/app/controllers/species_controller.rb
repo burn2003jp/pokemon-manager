@@ -5,7 +5,8 @@ class SpeciesController < ApplicationController
       PokeApi.species_list
     end
     # go: ポケモンGO に実装済みか (キャッシュ対象外。go_dex.json の更新を即反映するため)
-    render json: list.map { |sp| sp.merge(go: GoDex.available?(sp[:id])) }
+    go = GoDex.numbers
+    render json: list.map { |sp| sp.merge(go: go.include?(sp[:id])) }
   rescue PokeApi::Error
     render json: { error: "PokéAPI に接続できません" }, status: :bad_gateway
   end

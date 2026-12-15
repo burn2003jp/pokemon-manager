@@ -45,7 +45,11 @@ export type ListQuery = { q: string; type: string; flag: string; sort: string }
 export type Session = { token: string; user: User }
 export type CeremonyOptions = { options: Record<string, unknown>; challenge_token: string }
 
+export type GoDexInfo = { updated_at: string | null; count: number; refreshed?: boolean }
+
 export const api = {
+  goDex: () => request<GoDexInfo>('/api/go_dex'),
+  refreshGoDex: () => request<GoDexInfo>('/api/go_dex/refresh', { method: 'POST' }),
   me: () => request<User>('/api/me'),
   registerOptions: (username: string) =>
     request<CeremonyOptions>('/api/auth/register_options', { method: 'POST', body: JSON.stringify({ username }) }),
