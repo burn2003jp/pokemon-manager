@@ -28,6 +28,25 @@ module PokeApi
     )
   end
 
+  GRAPHQL_URL = "https://graphql.pokeapi.co/v1beta2".freeze
+  SPECIES_QUERY = <<~GQL.freeze
+    { pokemonspecies(where: {id: {_lte: 1025}}, order_by: {id: asc}) {
+        id name
+        pokemonspeciesnames(where: {language: {name: {_in: ["ja-Hrkt", "ja"]}}}) { name }
+    } }
+  GQL
+
+  # 図鑑の選択肢 [{ id:, name:, name_ja: }]。GraphQL で日本語名まで1回で取得する
+  def species_list
+    res = Net::HTTP.post(URI(GRAPHQL_URL), { query: SPECIES_QUERY }.to_json, "Content-Type" => "application/json")
+    raise Error, "PokéAPI GraphQL error: #{res.code}" unless res.is_a?(Net::HTTPSuccess)
+    JSON.parse(res.body).dig("data", "pokemonspecies").map do |sp|
+      { id: sp["id"], name: sp["name"], name_ja: sp.dig("pokemonspeciesnames", 0, "name") }
+    end
+  rescue SocketError, Net::OpenTimeout, Net::ReadTimeout, JSON::ParserError, NoMethodError => e
+    raise Error, e.message
+  end
+
   def get_json(url)
     res = Net::HTTP.get_response(URI(url))
     raise Error, "PokéAPI error: #{res.code}" unless res.is_a?(Net::HTTPSuccess)
