@@ -4,7 +4,15 @@ Rails.application.routes.draw do
 
   # /api/pokemons  … 所持ポケモンの CRUD
   # /api/species   … 図鑑（選択肢）の一覧
+  # /api/auth/*    … パスキーでの登録・ログイン (ログイン後は Bearer トークンで認証)
   scope :api do
+    get "me", to: "me#show"
+    get "go_dex", to: "go_dex#show"
+    post "go_dex/refresh", to: "go_dex#refresh"
+    post "auth/register_options", to: "auth#register_options"
+    post "auth/register", to: "auth#register"
+    post "auth/login_options", to: "auth#login_options"
+    post "auth/login", to: "auth#login"
     resources :pokemons
     get "species", to: "species#index"
   end

@@ -12,7 +12,7 @@ class PokemonsController < ApplicationController
 
   # GET /api/pokemons?q=ピカ&type=electric&flag=shiny&sort=cp_desc
   def index
-    scope = Pokemon.includes(:species).search(params[:q]).of_type(params[:type]).flagged(params[:flag])
+    scope = current_user.pokemons.includes(:species).search(params[:q]).of_type(params[:type]).flagged(params[:flag])
     scope = scope.order(Arel.sql(SORTS.fetch(params[:sort], SORTS["newest"])))
     render json: scope.map { |p| serialize(p) }
   end
@@ -23,11 +23,11 @@ class PokemonsController < ApplicationController
 
   # POST: species_id（図鑑番号）を受け取り、無ければ PokéAPI から取得して保存する
   def create
-    pokemon = Pokemon.new(pokemon_params.except(:species_id))
+    pokemon = current_user.pokemons.build(pokemon_params.except(:species_id))
     pokemon.species = PokeApi.find_or_fetch_species(pokemon_params[:species_id]) if pokemon_params[:species_id].present?
     save_and_render(pokemon, :created) { pokemon.save }
   rescue PokeApi::Error
-    render json: { errors: { species: ["図鑑データを取得できませんでした"] } }, status: :bad_gateway
+    render json: { errors: { species: [ "図鑑データを取得できませんでした" ] } }, status: :bad_gateway
   end
 
   def update
@@ -42,7 +42,7 @@ class PokemonsController < ApplicationController
   private
 
   def set_pokemon
-    @pokemon = Pokemon.includes(:species).find(params[:id])
+    @pokemon = current_user.pokemons.includes(:species).find(params[:id]) # 他人のデータは 404
   end
 
   def pokemon_params
