@@ -1,0 +1,13 @@
+node_modules
+.DS_Store
+# Rails
+api/log/*
+api/tmp/*
+api/storage/*
+api/config/master.key
+api/.env*
+!api/log/.keep
+!api/tmp/.keep
+# Web
+web/node_modules
+web/dist

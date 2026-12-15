@@ -1,0 +1,12 @@
+# バリデーションエラーを日本語で返す（React 側がそのまま表示する）
+ja:
+  errors:
+    messages:
+      blank: を入力してください
+      inclusion: は一覧にありません
+      required: を選択してください
+      not_a_number: は数値で入力してください
+      not_an_integer: は整数で入力してください
+      greater_than_or_equal_to: は%{count}以上にしてください
+      less_than_or_equal_to: は%{count}以下にしてください
+      too_long: は%{count}文字以内にしてください

@@ -1,0 +1,7 @@
+# React(Vite, localhost:5173) から Rails API を呼べるようにする (CORS 設定)
+Rails.application.config.middleware.insert_before 0, Rack::Cors do
+  allow do
+    origins ENV.fetch("CORS_ORIGINS", "http://localhost:5173").split(",")
+    resource "*", headers: :any, methods: %i[get post put patch delete options head]
+  end
+end
