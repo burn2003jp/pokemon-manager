@@ -4,6 +4,8 @@
 **React (Vite + TypeScript)** のフロントと **Ruby on Rails (API モード)** のサーバーを、**Docker Compose** でまとめて動かします。
 図鑑データ（日本語名・画像・タイプ）は [PokéAPI](https://pokeapi.co/) から取得し、DB にキャッシュします。
 
+[![CI](https://github.com/burn2003jp/pokemon-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/burn2003jp/pokemon-manager/actions/workflows/ci.yml)
+
 ## 機能
 
 - 登録: 図鑑(全国図鑑 1〜1025)から選択、ニックネーム、CP、GOレベル(1〜50, 0.5刻み)、個体値(攻/防/HP 各0〜15)、性別、色違い/ラッキー/シャドウ、わざ、メモ
