@@ -11,7 +11,10 @@
 # It's strongly recommended that you check this file into your version control system.
 
 ActiveRecord::Schema[8.1].define(version: 2026_12_15_055730) do
-  create_table "pokemons", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+  # These are extensions that must be enabled in order to support this database
+  enable_extension "pg_catalog.plpgsql"
+
+  create_table "pokemons", force: :cascade do |t|
     t.bigint "species_id", null: false
     t.string "nickname"
     t.integer "cp", default: 10, null: false
@@ -31,10 +34,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_055730) do
     t.index ["species_id"], name: "index_pokemons_on_species_id"
   end
 
-  create_table "species", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+  create_table "species", force: :cascade do |t|
     t.string "name"
     t.string "name_ja"
-    t.json "types"
+    t.jsonb "types"
     t.string "image_url"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false

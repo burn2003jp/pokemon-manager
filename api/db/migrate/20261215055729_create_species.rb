@@ -3,7 +3,7 @@ class CreateSpecies < ActiveRecord::Migration[8.1]
     create_table :species do |t|
       t.string :name
       t.string :name_ja
-      t.json :types
+      t.jsonb :types
       t.string :image_url
 
       t.timestamps

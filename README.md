@@ -15,11 +15,11 @@
 
 | ディレクトリ | 内容 | バージョン |
 |---|---|---|
-| `api/` | Rails 8.1 (API) + MySQL 8.4 + RSpec | Ruby 3.4 |
+| `api/` | Rails 8.1 (API) + PostgreSQL 17 + RSpec | Ruby 3.4 |
 | `web/` | React 19 + Vite + TypeScript + Vitest | Node 22 |
 | `docker-compose.yml` | db / api / web の3コンテナ | Docker Compose v2 |
 
-Ruby・Node・MySQL は Docker イメージ内に入っているので、手元にインストールする必要はありません（Docker Desktop のみ）。
+Ruby・Node・PostgreSQL は Docker イメージ内に入っているので、手元にインストールする必要はありません（Docker Desktop のみ）。
 
 ## セットアップ・起動
 

@@ -26,11 +26,11 @@ class Pokemon < ApplicationRecord
   scope :search, lambda { |q|
     next all if q.blank?
     like = "%#{sanitize_sql_like(q)}%"
-    joins(:species).where("pokemons.nickname LIKE :l OR species.name_ja LIKE :l OR species.name LIKE :l", l: like)
+    joins(:species).where("pokemons.nickname ILIKE :l OR species.name_ja ILIKE :l OR species.name ILIKE :l", l: like)
   }
   scope :of_type, lambda { |type|
     next all if type.blank?
-    joins(:species).where("JSON_CONTAINS(species.types, ?)", type.to_json)
+    joins(:species).where("species.types @> ?::jsonb", [type].to_json) # jsonb の配列包含 (PostgreSQL)
   }
   # 色違いだけ / シャドウだけ 等
   scope :flagged, lambda { |flag|

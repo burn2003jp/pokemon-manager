@@ -1,12 +1,12 @@
-# 開発環境: MySQL + Rails API + Vite(React) を一括起動する
+# 開発環境: PostgreSQL + Rails API + Vite(React) を一括起動する
 services:
   db:
-    image: mysql:8.4
+    image: postgres:17
     environment:
-      MYSQL_ROOT_PASSWORD: password
-    volumes: [db_data:/var/lib/mysql]
+      POSTGRES_PASSWORD: password
+    volumes: [db_data:/var/lib/postgresql/data]
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-ppassword"]
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
       retries: 20
   api:
