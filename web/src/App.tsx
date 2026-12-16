@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, getToken, setToken, setUnauthorizedHandler } from './api'
+import { AccountScreen } from './AccountScreen'
 import { LoginScreen } from './LoginScreen'
 import { PokemonDetail } from './PokemonDetail'
 import { PokemonForm } from './PokemonForm'
@@ -12,6 +13,7 @@ type View =
   | { name: 'list' }
   | { name: 'new' }
   | { name: 'missing' }
+  | { name: 'account'; recovered: boolean }
   | { name: 'detail'; pokemon: Pokemon }
   | { name: 'edit'; pokemon: Pokemon }
 
@@ -29,17 +31,31 @@ export default function App() {
   }, [])
 
   if (checking) return <main><p>読み込み中...</p></main>
-  if (!user) return <main><h1>所持ポケモン管理</h1><LoginScreen onLoggedIn={setUser} /></main>
+  if (!user) return <main><h1>所持ポケモン管理</h1><LoginScreen onLoggedIn={(u, opts) => {
+    setUser(u)
+    // メールで復旧ログインしたら、すぐ新しい端末のパスキー追加を促す
+    setView(opts?.recovered ? { name: 'account', recovered: true } : { name: 'list' })
+  }} /></main>
 
   return (
     <main>
       <h1>所持ポケモン管理</h1>
-      <p>{user.username} さん <button type="button" onClick={logout}>ログアウト</button></p>
+      <p>
+        {user.username} さん{' '}
+        <button type="button" onClick={() => setView({ name: 'account', recovered: false })}>アカウント</button>{' '}
+        <button type="button" onClick={logout}>ログアウト</button>
+      </p>
+      {!user.email && view.name !== 'account' && (
+        <p role="status">復旧用のメールアドレスが未登録です。端末を失うとデータにアクセスできなくなるため、<button type="button" onClick={() => setView({ name: 'account', recovered: false })}>メールを登録する</button></p>
+      )}
       {(view.name === 'list' || view.name === 'missing') && (
         <nav>
           <button type="button" disabled={view.name === 'list'} onClick={toList}>所持ポケモン</button>
           <button type="button" disabled={view.name === 'missing'} onClick={() => setView({ name: 'missing' })}>持っていない図鑑</button>
         </nav>
+      )}
+      {view.name === 'account' && (
+        <AccountScreen user={user} recovered={view.recovered} onUserChanged={setUser} onBack={toList} />
       )}
       {view.name === 'missing' && <MissingList />}
       {view.name === 'list' && (
