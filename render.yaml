@@ -19,6 +19,17 @@ services:
         sync: false
       - key: WEBAUTHN_ORIGINS      # フロントの URL (例: https://pokemon-web.onrender.com)
         sync: false
+      # 確認コードのメール送信 (SMTP)。Resend / SendGrid / Gmail など好きなサービスの値を入れる
+      - key: SMTP_ADDRESS          # 例: smtp.resend.com
+        sync: false
+      - key: SMTP_PORT             # 例: 587 (STARTTLS)。省略可
+        sync: false
+      - key: SMTP_USER_NAME
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: MAIL_FROM             # 送信元アドレス (SMTP サービスで認証済みのもの)
+        sync: false
       - key: RAILS_LOG_LEVEL
         value: info
 

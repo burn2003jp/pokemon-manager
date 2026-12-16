@@ -1,4 +1,4 @@
-import type { FieldErrors, Pokemon, PokemonInput, SpeciesOption, User } from './types'
+import type { FieldErrors, PasskeyInfo, Pokemon, PokemonInput, SpeciesOption, User } from './types'
 
 // API の URL。docker compose では環境変数 VITE_API_URL で指定する
 const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:3000'
@@ -43,6 +43,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export type ListQuery = { q: string; type: string; flag: string; sort: string }
 
 export type Session = { token: string; user: User }
+export type EmailVerified = { email_token: string; account_exists: boolean }
 export type CeremonyOptions = { options: Record<string, unknown>; challenge_token: string }
 
 export type GoDexInfo = { updated_at: string | null; count: number; refreshed?: boolean }
@@ -51,10 +52,26 @@ export const api = {
   goDex: () => request<GoDexInfo>('/api/go_dex'),
   refreshGoDex: () => request<GoDexInfo>('/api/go_dex/refresh', { method: 'POST' }),
   me: () => request<User>('/api/me'),
-  registerOptions: (username: string) =>
-    request<CeremonyOptions>('/api/auth/register_options', { method: 'POST', body: JSON.stringify({ username }) }),
+  // --- メール本人確認 (登録・復旧で共通) ---
+  emailCode: (email: string) =>
+    request<void>('/api/auth/email_code', { method: 'POST', body: JSON.stringify({ email }) }),
+  emailVerify: (email: string, code: string) =>
+    request<EmailVerified>('/api/auth/email_verify', { method: 'POST', body: JSON.stringify({ email, code }) }),
+  emailLogin: (email_token: string) =>
+    request<Session>('/api/auth/email_login', { method: 'POST', body: JSON.stringify({ email_token }) }),
+  // --- パスキーでの新規登録 (本人確認済みメールが必要) ---
+  registerOptions: (email_token: string, username: string) =>
+    request<CeremonyOptions>('/api/auth/register_options', { method: 'POST', body: JSON.stringify({ email_token, username }) }),
   register: (challenge_token: string, credential: unknown) =>
     request<Session>('/api/auth/register', { method: 'POST', body: JSON.stringify({ challenge_token, credential }) }),
+  // --- アカウント管理 (ログイン後) ---
+  setEmail: (email_token: string) =>
+    request<User>('/api/me/email', { method: 'POST', body: JSON.stringify({ email_token }) }),
+  passkeys: () => request<PasskeyInfo[]>('/api/passkeys'),
+  passkeyOptions: () => request<CeremonyOptions>('/api/passkeys/options', { method: 'POST' }),
+  addPasskey: (challenge_token: string, credential: unknown) =>
+    request<PasskeyInfo>('/api/passkeys', { method: 'POST', body: JSON.stringify({ challenge_token, credential }) }),
+  removePasskey: (id: number) => request<void>(`/api/passkeys/${id}`, { method: 'DELETE' }),
   loginOptions: () => request<CeremonyOptions>('/api/auth/login_options', { method: 'POST' }),
   login: (challenge_token: string, credential: unknown) =>
     request<Session>('/api/auth/login', { method: 'POST', body: JSON.stringify({ challenge_token, credential }) }),

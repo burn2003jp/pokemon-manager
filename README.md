@@ -1,6 +1,6 @@
 # ポケモンGO 所持ポケモン管理アプリ
 
-自分が持っているポケモンを登録・一覧・編集・削除できる学習用アプリです。ログインは**パスキー**（パスワードなし）で、ポケモンはユーザーごとに管理されます。
+自分が持っているポケモンを登録・一覧・編集・削除できる学習用アプリです。ログインは**パスキー + メールアドレス**（パスワードなし）で、ポケモンはユーザーごとに管理されます。パスキーを失ってもメールで復旧できます。
 **React (Vite + TypeScript)** のフロントと **Ruby on Rails (API モード)** のサーバーを、**Docker Compose** でまとめて動かします。
 図鑑データ（日本語名・画像・タイプ）は [PokéAPI](https://pokeapi.co/) から取得し、DB にキャッシュします。
 
@@ -8,7 +8,7 @@
 
 ## 機能
 
-- ログイン: パスキー(WebAuthn)で新規登録・ログイン。未ログインの間はログイン画面だけ表示される。ポケモンはユーザーごとに分かれ、他人のデータは見えない
+- ログイン: **メール確認(6桁コード) → パスキー(WebAuthn)で新規登録**、ふだんはパスキーでログイン。**端末を失ったら、同じメールを確認するだけでログインでき、新しい端末のパスキーを追加できる**（アカウント画面で、パスキーの追加・削除、メールの登録・変更も可能）。未ログインの間はログイン画面だけ表示される。ポケモンはユーザーごとに分かれ、他人のデータは見えない
 - 登録: 図鑑(全国図鑑 1〜1025)から選択、ニックネーム、CP、GOレベル(1〜50, 0.5刻み)、個体値(攻/防/HP 各0〜15)、性別、色違い/ラッキー/シャドウ、わざ、メモ
 - 一覧: 名前検索、タイプ・種別(色違い等)で絞り込み、並べ替え(新しい順/CP/個体値/図鑑番号)
 - 詳細・編集・削除
@@ -34,6 +34,7 @@ docker compose up --build
 
 - フロント: http://localhost:5173
 - API: http://localhost:3000 （例: `/api/pokemons`。ログイン(Bearer トークン)が必要）
+- 開発用メールボックス (Mailpit): http://localhost:8025 （確認コードのメールはここで見る）
 - パスキーは `localhost` なら HTTP のままでも作成できる（最新の Chrome / Safari / Edge / Firefox が必要）
 - 初回起動時に DB の作成・マイグレーションが自動で実行されます
 - 停止: `docker compose down`（データも消すなら `-v` を付ける）
@@ -52,7 +53,10 @@ docker compose run --rm --no-deps web npm test
 
 | メソッド | パス | 内容 |
 |---|---|---|
-| POST | `/api/auth/register_options` / `/api/auth/register` | パスキーでの新規登録（開始 / 完了） |
+| POST | `/api/auth/email_code` | 確認コードをメールで送る（同一IP 1時間10回・同じメールへは1分に1回まで） |
+| POST | `/api/auth/email_verify` | コードを検証（5回まで・10分有効）。本人確認トークンと `account_exists` を返す |
+| POST | `/api/auth/email_login` | 復旧: 本人確認済みメールでログイン（登録済みメールのみ） |
+| POST | `/api/auth/register_options` / `/api/auth/register` | 新規登録（本人確認トークン + ユーザー名 → パスキー作成） |
 | POST | `/api/auth/login_options` / `/api/auth/login` | パスキーでのログイン（開始 / 完了）。完了時にトークンを返す |
 
 以下は `Authorization: Bearer <トークン>` が必要です（なければ `401`）。自分のポケモンだけが対象で、他人のものは `404` になります。
@@ -72,7 +76,8 @@ docker compose run --rm --no-deps web npm test
 
 - 個体値の割合 = (攻 + 防 + HP) / 45。100% は「ひゃくパー」
 - ポケモンGO に実装済みかの判定は、コミュニティ提供のゲームデータ（[pokemon-go-api](https://github.com/pokemon-go-api/pokemon-go-api)）の図鑑番号で行う目安。画面の「リストを更新」で更新でき（結果は DB に保存）、同梱ファイルは `bin/rails go:update_dex` で更新する
-- パスキーを失うとそのアカウントには入れない。iCloud キーチェーンや Google パスワードマネージャーで同期される端末なら引き継がれる
+- パスキーを失っても、登録したメールの確認コードでログインして復旧できる。**メールを登録していない古いユーザーは復旧できない**ので、アカウント画面でメールを登録しておく
+- 開発環境の確認コードのメールは、実際には送られず Mailpit が受け取る（http://localhost:8025 で見られる）
 - PokéAPI に接続できないと、新しい種類のポケモン登録は `502` になります（取得済みの種類は登録可能）
 
 ## デプロイ (Render + Neon)
@@ -87,6 +92,7 @@ docker compose run --rm --no-deps web npm test
    - `pokemon-web` の `VITE_API_URL` … API の URL（例: `https://pokemon-api.onrender.com`）
    - `pokemon-api` の `WEBAUTHN_RP_ID` … フロントのホスト名（例: `pokemon-web.onrender.com`。`https://` や末尾の `/` は付けない）
    - `pokemon-api` の `WEBAUTHN_ORIGINS` … フロントの URL（例: `https://pokemon-web.onrender.com`）
+   - `pokemon-api` の `SMTP_ADDRESS` / `SMTP_USER_NAME` / `SMTP_PASSWORD` / `MAIL_FROM`（と任意で `SMTP_PORT`） … 確認コードを送るメールサービス（Resend・SendGrid・Gmail など）の SMTP 情報。**未設定だと登録・復旧のメールが送れない**
    - （`SECRET_KEY_BASE` は Render が自動生成）
 4. デプロイすると、API の起動時にマイグレーション（`db:prepare`）が自動で走る
 5. `VITE_API_URL` はビルド時に埋め込まれるため、変更したら Static Site を再デプロイする

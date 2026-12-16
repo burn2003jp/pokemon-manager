@@ -51,4 +51,5 @@ export type SpeciesOption = { id: number; name: string; name_ja?: string | null;
 // Rails の検証エラー: { level: ["は 1 以上..."], ... }
 export type FieldErrors = Record<string, string[]>
 
-export type User = { id: number; username: string }
+export type User = { id: number; username: string; email: string | null }
+export type PasskeyInfo = { id: number; created_at: string }
