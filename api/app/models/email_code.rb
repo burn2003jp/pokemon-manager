@@ -16,17 +16,17 @@ class EmailCode < ApplicationRecord
     code
   end
 
-  # 正しければ true (コードは使い捨てなので削除)。間違いは試行回数を増やす
+  # 正しければ true (コードは使い捨てなので削除)。
+  # 試行回数は「比較の前に」1回の UPDATE で原子的に消費する。
+  # (読んでから加算すると、同時リクエストで5回を超えて推測できてしまうため)
   def self.verify(email, code)
     record = where(email: email).where("expires_at > ?", Time.current).order(:id).last
-    return false if record.nil? || record.attempts >= MAX_ATTEMPTS
-    if ActiveSupport::SecurityUtils.secure_compare(record.code_digest, digest(email, code.to_s.strip))
-      record.destroy
-      true
-    else
-      record.increment!(:attempts)
-      false
-    end
+    return false if record.nil?
+    # attempts < MAX の行だけ +1 できる。0行更新 = すでに上限
+    return false if where(id: record.id).where("attempts < ?", MAX_ATTEMPTS).update_all("attempts = attempts + 1").zero?
+    return false unless ActiveSupport::SecurityUtils.secure_compare(record.code_digest, digest(email, code.to_s.strip))
+    record.destroy
+    true
   end
 
   def self.digest(email, code)
