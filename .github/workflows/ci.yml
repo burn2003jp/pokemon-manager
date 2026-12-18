@@ -5,6 +5,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # コードを変えなくても新しい脆弱性は見つかるので、週1回(月曜 9:00 JST)も実行する
+  schedule:
+    - cron: "0 0 * * 1"
 
 permissions:
   contents: read
@@ -60,3 +63,29 @@ jobs:
       - run: npm run lint
       - run: npm run build   # 型チェック(tsc) + 本番ビルド
       - run: npm test
+
+  # セキュリティ検査: コードの静的解析と、依存ライブラリの既知の脆弱性チェック
+  security:
+    name: Security (Brakeman / audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: .ruby-version
+          bundler-cache: true
+          working-directory: api
+      - name: Brakeman (Rails の静的解析。警告があれば失敗)
+        working-directory: api
+        run: bundle exec brakeman -q --no-pager
+      - name: bundler-audit (gem の脆弱性。最新の DB で照合)
+        working-directory: api
+        run: bundle exec bundler-audit check --update
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: npm audit (本番用の依存ライブラリ)
+        working-directory: web
+        run: npm audit --omit=dev
