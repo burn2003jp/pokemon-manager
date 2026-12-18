@@ -3,6 +3,7 @@
 class User < ApplicationRecord
   has_many :passkeys, dependent: :destroy
   has_many :pokemons, dependent: :destroy
+  has_many :recovery_codes, dependent: :destroy
 
   normalizes :email, with: ->(e) { e.strip.downcase }
 

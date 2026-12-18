@@ -10,6 +10,10 @@ class AuthController < ApplicationController
   rate_limit to: 10, within: 1.hour, only: :email_code,
              with: -> { render json: { error: "送信回数が多すぎます。しばらくしてからお試しください" }, status: :too_many_requests }
 
+  # 復旧コードの総当たり対策: 同一IPから15分に10回まで
+  rate_limit to: 10, within: 15.minutes, only: :recovery_login,
+             with: -> { render json: { error: "試行回数が多すぎます。しばらくしてからお試しください" }, status: :too_many_requests }
+
   # ---- メール本人確認 -------------------------------------------------
 
   # 1. 確認コードをメールで送る (アカウントの有無に関係なく同じ応答 = メールアドレスの存在を推測させない)
@@ -44,6 +48,14 @@ class AuthController < ApplicationController
     email = self.class.verified_email(params[:email_token])
     user = email && User.find_by(email: email)
     return render json: { error: "ログインに失敗しました" }, status: :unauthorized unless user
+    render json: session_json(user)
+  end
+
+  # 復旧コードでログイン(メールもパスキーも使えないとき)。ユーザー名 + コード。
+  # ユーザーが居ない場合も、コードが違う場合も、同じエラーを返す(ユーザーの有無を推測させない)
+  def recovery_login
+    user = User.find_by(username: params[:username].to_s.strip)
+    return render json: { error: "ユーザー名か復旧コードが正しくありません" }, status: :unauthorized unless user && RecoveryCode.consume(user, params[:code])
     render json: session_json(user)
   end
 

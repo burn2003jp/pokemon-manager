@@ -6,6 +6,7 @@ import type { User } from './types'
 // ログイン画面。パスワードは使わない。
 //   ・ふだん: パスキーでログイン
 //   ・はじめて: メールを確認 → パスキーを作成して登録
+//   ・メールも使えない: 事前に発行した復旧コードでログイン
 //   ・端末を失った/パスキーが使えない: 同じメールを確認 → ログイン → (アカウント画面で)新しい端末のパスキーを追加
 // ブラウザの JSON 変換 API (parse...FromJSON / toJSON) を使うので、比較的新しいブラウザが必要。
 type Props = { onLoggedIn: (user: User, opts?: { recovered?: boolean }) => void }
@@ -13,6 +14,8 @@ type Props = { onLoggedIn: (user: User, opts?: { recovered?: boolean }) => void 
 export function LoginScreen({ onLoggedIn }: Props) {
   const [username, setUsername] = useState('')
   const [pending, setPending] = useState<{ email: string; token: string } | null>(null) // 新規登録の途中
+  const [recoveryUser, setRecoveryUser] = useState('')
+  const [recoveryCode, setRecoveryCode] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -28,6 +31,7 @@ export function LoginScreen({ onLoggedIn }: Props) {
     } catch (e) {
       if (e instanceof ValidationError) setError(Object.values(e.errors).flat().join(' / ') || '入力を確認してください')
       else if (e instanceof DOMException && e.name === 'NotAllowedError') setError('キャンセルされました')
+      else if (e instanceof Error && e.message.includes('正しくありません')) setError(e.message)
       else setError('失敗しました。もう一度お試しください')
     } finally {
       setBusy(false)
@@ -55,6 +59,14 @@ export function LoginScreen({ onLoggedIn }: Props) {
     }) as PublicKeyCredential
     return api.login(challenge_token, cred.toJSON())
   })
+
+  // 失敗の理由(ユーザー名違い・コード違い・使用済み)は、サーバーも区別しないので画面でも区別しない
+  const recoveryLogin = () => run(
+    () => api.recoveryLogin(recoveryUser.trim(), recoveryCode).catch((e) => {
+      throw e instanceof Error && e.message.endsWith('401') ? new Error('ユーザー名か復旧コードが正しくありません') : e
+    }),
+    { recovered: true },
+  )
 
   if (!supported) return <p>このブラウザはパスキーに対応していません。最新の Chrome / Safari / Edge / Firefox をお使いください。</p>
 
@@ -85,6 +97,19 @@ export function LoginScreen({ onLoggedIn }: Props) {
           </p>
         </>
       )}
+      <h2>復旧コードでログイン</h2>
+      <p>パスキーもメールも使えないときは、発行しておいた復旧コードで入れます。</p>
+      <label>
+        ユーザー名（復旧用）
+        <input value={recoveryUser} maxLength={20} onChange={(e) => setRecoveryUser(e.target.value)} />
+      </label>{' '}
+      <label>
+        復旧コード
+        <input value={recoveryCode} autoComplete="off" onChange={(e) => setRecoveryCode(e.target.value)} />
+      </label>{' '}
+      <button type="button" onClick={recoveryLogin} disabled={busy || !recoveryUser.trim() || !recoveryCode.trim()}>
+        復旧コードでログイン
+      </button>
       {error && <p role="alert">{error}</p>}
     </section>
   )

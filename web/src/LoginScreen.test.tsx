@@ -5,7 +5,7 @@ import { LoginScreen } from './LoginScreen'
 
 // URL ごとに Rails の返事を差し替える fetch モック
 function mockApi(routes: Record<string, { status?: number; body?: unknown }>) {
-  const fn = vi.fn(async (url: string) => {
+  const fn = vi.fn(async (url: string, _init?: RequestInit) => {
     const path = new URL(String(url)).pathname
     const r = routes[path]
     if (!r) return new Response('{}', { status: 404 })
@@ -63,4 +63,29 @@ it('コードが違うとエラーを表示する', async () => {
   render(<LoginScreen onLoggedIn={vi.fn()} />)
   await enterEmailAndCode(userEvent.setup())
   expect(await screen.findByRole('alert')).toHaveTextContent('確認コードが正しくない')
+})
+
+it('復旧コードでログインでき、復旧扱いでアカウント画面へ進む', async () => {
+  const fn = mockApi({ '/api/auth/recovery_login': { body: { token: 't', user } } })
+  const onLoggedIn = vi.fn()
+  const u = userEvent.setup()
+  render(<LoginScreen onLoggedIn={onLoggedIn} />)
+  await u.type(screen.getByLabelText('ユーザー名（復旧用）'), 'taro')
+  await u.type(screen.getByLabelText('復旧コード'), 'abcde-fghjk')
+  await u.click(screen.getByRole('button', { name: '復旧コードでログイン' }))
+
+  await waitFor(() => expect(onLoggedIn).toHaveBeenCalledWith(user, { recovered: true }))
+  expect(JSON.parse(String(fn.mock.calls[0][1]?.body))).toEqual({ username: 'taro', code: 'abcde-fghjk' })
+})
+
+it('復旧コードが違うとエラーを表示し、ログインしない', async () => {
+  mockApi({ '/api/auth/recovery_login': { status: 401, body: { error: 'x' } } })
+  const onLoggedIn = vi.fn()
+  const u = userEvent.setup()
+  render(<LoginScreen onLoggedIn={onLoggedIn} />)
+  await u.type(screen.getByLabelText('ユーザー名（復旧用）'), 'taro')
+  await u.type(screen.getByLabelText('復旧コード'), 'wrong')
+  await u.click(screen.getByRole('button', { name: '復旧コードでログイン' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('ユーザー名か復旧コードが正しくありません')
+  expect(onLoggedIn).not.toHaveBeenCalled()
 })
