@@ -1,10 +1,10 @@
 require "rails_helper"
 require "webauthn/fake_client"
 
-# ログイン後の「アカウント」機能: パスキーの追加・削除、メールの登録
+# ログイン後の「アカウント」機能: パスキーの追加・削除
 RSpec.describe "Account API", type: :request do
   let(:origin) { "http://localhost:5173" }
-  let(:user) { User.create!(username: "taro", email: "taro@example.com", webauthn_id: WebAuthn.generate_user_id) }
+  let(:user) { User.create!(username: "taro", webauthn_id: WebAuthn.generate_user_id) }
   let(:headers) { { "Authorization" => "Bearer #{ApplicationController.issue_session_token(user)}" } }
   def json = JSON.parse(response.body)
 
@@ -26,7 +26,7 @@ RSpec.describe "Account API", type: :request do
     assertion = new_device.get(challenge: opts["options"]["challenge"], rp_id: "localhost", user_verified: true)
     post "/api/auth/login", params: { challenge_token: opts["challenge_token"], credential: assertion }
     expect(response).to have_http_status(:ok)
-    expect(json["user"]["email"]).to eq "taro@example.com"
+    expect(json["user"]["username"]).to eq "taro"
   end
 
   it "ログインしていないと使えない" do
@@ -52,16 +52,17 @@ RSpec.describe "Account API", type: :request do
     expect(response).to have_http_status(:unauthorized)
   end
 
-  it "メール登録済みならパスキーを全部削除できる (メールで復旧できる)" do
+  it "復旧コードがあれば、パスキーを全部削除できる (コードで復旧できる)" do
     add_passkey
+    RecoveryCode.regenerate!(user)
     delete "/api/passkeys/#{user.passkeys.first.id}", headers: headers
     expect(response).to have_http_status(:no_content)
   end
 
-  it "メール未登録で最後のパスキーは削除できない" do
+  it "復旧コードが無いと、最後のパスキーは削除できない" do
     legacy = User.create!(username: "old", webauthn_id: WebAuthn.generate_user_id)
     legacy_headers = { "Authorization" => "Bearer #{ApplicationController.issue_session_token(legacy)}" }
-    legacy.passkeys.create!(external_id: "abc", public_key: "k")
+    legacy.passkeys.create!(external_id: "abc", public_key: "k", sign_count: 0)
     delete "/api/passkeys/#{legacy.passkeys.first.id}", headers: legacy_headers
     expect(response).to have_http_status(:unprocessable_content)
     expect(legacy.passkeys.count).to eq 1
@@ -72,29 +73,5 @@ RSpec.describe "Account API", type: :request do
     k = other.passkeys.create!(external_id: "zzz", public_key: "k")
     delete "/api/passkeys/#{k.id}", headers: headers
     expect(response).to have_http_status(:not_found)
-  end
-
-  describe "メールの登録 (以前のパスキーのみのユーザー)" do
-    let(:legacy) { User.create!(username: "old", webauthn_id: WebAuthn.generate_user_id) }
-    let(:legacy_headers) { { "Authorization" => "Bearer #{ApplicationController.issue_session_token(legacy)}" } }
-
-    it "本人確認済みメールを登録できる" do
-      token = ApplicationController.issue_email_token("old@example.com")
-      post "/api/me/email", params: { email_token: token }, headers: legacy_headers
-      expect(response).to have_http_status(:ok)
-      expect(legacy.reload.email).to eq "old@example.com"
-    end
-
-    it "確認していないメールは登録できない" do
-      post "/api/me/email", params: { email_token: "xxx" }, headers: legacy_headers
-      expect(response).to have_http_status(:unauthorized)
-    end
-
-    it "他のユーザーが使っているメールは 422" do
-      user # taro@example.com を作成
-      token = ApplicationController.issue_email_token("taro@example.com")
-      post "/api/me/email", params: { email_token: token }, headers: legacy_headers
-      expect(response).to have_http_status(:unprocessable_content)
-    end
   end
 end

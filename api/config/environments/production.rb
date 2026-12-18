@@ -68,13 +68,4 @@ Rails.application.configure do
   # Skip DNS rebinding protection for the default health check endpoint.
   # config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
 
-  # メール: 本番は SMTP サービス (Resend / SendGrid / Gmail など) の情報を環境変数で渡す。
-  #   SMTP_ADDRESS, SMTP_PORT(既定587), SMTP_USER_NAME, SMTP_PASSWORD, MAIL_FROM(送信元アドレス)
-  config.action_mailer.delivery_method = :smtp
-  config.action_mailer.raise_delivery_errors = true
-  config.action_mailer.smtp_settings = {
-    address: ENV["SMTP_ADDRESS"], port: ENV.fetch("SMTP_PORT", 587).to_i,
-    user_name: ENV["SMTP_USER_NAME"], password: ENV["SMTP_PASSWORD"],
-    authentication: :plain, enable_starttls_auto: true
-  }
 end

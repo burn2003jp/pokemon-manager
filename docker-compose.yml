@@ -14,15 +14,10 @@ services:
     environment:
       DB_HOST: db
       DB_PASSWORD: password
-      SMTP_ADDRESS: mailpit
     volumes: ["./api:/app"]   # ソースを共有してコード変更を即反映
     ports: ["3000:3000"]
     depends_on:
       db: {condition: service_healthy}
-      mailpit: {condition: service_started}
-  mailpit:                       # 開発用の受信専用メールサーバー (実際には送信されない)
-    image: axllent/mailpit
-    ports: ["8025:8025"]         # 受信したメールを http://localhost:8025 で確認
   web:
     build: ./web
     environment:

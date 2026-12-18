@@ -43,7 +43,6 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export type ListQuery = { q: string; type: string; flag: string; sort: string }
 
 export type Session = { token: string; user: User }
-export type EmailVerified = { email_token: string; account_exists: boolean }
 export type CeremonyOptions = { options: Record<string, unknown>; challenge_token: string }
 
 export type GoDexInfo = { updated_at: string | null; count: number; refreshed?: boolean }
@@ -52,26 +51,17 @@ export const api = {
   goDex: () => request<GoDexInfo>('/api/go_dex'),
   refreshGoDex: () => request<GoDexInfo>('/api/go_dex/refresh', { method: 'POST' }),
   me: () => request<User>('/api/me'),
-  // --- メール本人確認 (登録・復旧で共通) ---
-  emailCode: (email: string) =>
-    request<void>('/api/auth/email_code', { method: 'POST', body: JSON.stringify({ email }) }),
-  emailVerify: (email: string, code: string) =>
-    request<EmailVerified>('/api/auth/email_verify', { method: 'POST', body: JSON.stringify({ email, code }) }),
-  emailLogin: (email_token: string) =>
-    request<Session>('/api/auth/email_login', { method: 'POST', body: JSON.stringify({ email_token }) }),
   // --- 復旧コード (メールを使わない復旧手段) ---
   recoveryLogin: (username: string, code: string) =>
     request<Session>('/api/auth/recovery_login', { method: 'POST', body: JSON.stringify({ username, code }) }),
   recoveryCodes: () => request<{ remaining: number }>('/api/recovery_codes'),
   createRecoveryCodes: () => request<{ codes: string[] }>('/api/recovery_codes', { method: 'POST' }),
-  // --- パスキーでの新規登録 (本人確認済みメールが必要) ---
-  registerOptions: (email_token: string, username: string) =>
-    request<CeremonyOptions>('/api/auth/register_options', { method: 'POST', body: JSON.stringify({ email_token, username }) }),
+  // --- パスキーでの新規登録 ---
+  registerOptions: (username: string) =>
+    request<CeremonyOptions>('/api/auth/register_options', { method: 'POST', body: JSON.stringify({ username }) }),
   register: (challenge_token: string, credential: unknown) =>
     request<Session>('/api/auth/register', { method: 'POST', body: JSON.stringify({ challenge_token, credential }) }),
   // --- アカウント管理 (ログイン後) ---
-  setEmail: (email_token: string) =>
-    request<User>('/api/me/email', { method: 'POST', body: JSON.stringify({ email_token }) }),
   passkeys: () => request<PasskeyInfo[]>('/api/passkeys'),
   passkeyOptions: () => request<CeremonyOptions>('/api/passkeys/options', { method: 'POST' }),
   addPasskey: (challenge_token: string, credential: unknown) =>

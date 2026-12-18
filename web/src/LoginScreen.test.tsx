@@ -15,54 +15,34 @@ function mockApi(routes: Record<string, { status?: number; body?: unknown }>) {
   return fn
 }
 
-const user = { id: 1, username: 'taro', email: 'taro@example.com' }
+const user = { id: 1, username: 'taro' }
 
 beforeEach(() => {
   localStorage.clear()
   vi.stubGlobal('PublicKeyCredential', class {})
 })
 
-async function enterEmailAndCode(u: ReturnType<typeof userEvent.setup>) {
-  await u.type(screen.getByLabelText('メールアドレス'), 'taro@example.com')
-  await u.click(screen.getByRole('button', { name: '確認コードを送る' }))
-  await u.type(await screen.findByLabelText('確認コード'), '123456')
-  await u.click(screen.getByRole('button', { name: '確認する' }))
-}
-
-it('登録済みメールなら、確認後に自動でログインする(復旧)', async () => {
-  mockApi({
-    '/api/auth/email_code': { status: 204 },
-    '/api/auth/email_verify': { body: { email_token: 'tok', account_exists: true } },
-    '/api/auth/email_login': { body: { token: 'session', user } },
+it('ユーザー名だけで登録でき、登録直後の画面(復旧コード発行を促す)へ進む', async () => {
+  const fn = mockApi({
+    '/api/auth/register_options': { body: { options: {}, challenge_token: 'c' } },
+    '/api/auth/register': { status: 201, body: { token: 't', user } },
   })
+  vi.stubGlobal('PublicKeyCredential', Object.assign(class {}, { parseCreationOptionsFromJSON: () => ({}) }))
+  vi.stubGlobal('navigator', { credentials: { create: async () => ({ toJSON: () => ({ id: 'cred' }) }) } })
   const onLoggedIn = vi.fn()
+  const u = userEvent.setup()
   render(<LoginScreen onLoggedIn={onLoggedIn} />)
-  await enterEmailAndCode(userEvent.setup())
-  await waitFor(() => expect(onLoggedIn).toHaveBeenCalledWith(user, { recovered: true }))
-  expect(localStorage.getItem('session_token')).toBe('session')
+  expect(screen.getByRole('button', { name: 'パスキーを作成して登録' })).toBeDisabled() // 名前が空のうちは押せない
+  await u.type(screen.getByLabelText('ユーザー名'), 'taro')
+  await u.click(screen.getByRole('button', { name: 'パスキーを作成して登録' }))
+
+  await waitFor(() => expect(onLoggedIn).toHaveBeenCalledWith(user, { registered: true }))
+  expect(JSON.parse(String(fn.mock.calls[0][1]?.body))).toEqual({ username: 'taro' })
 })
 
-it('未登録メールなら、ユーザー名入力(新規登録の続き)に進む', async () => {
-  mockApi({
-    '/api/auth/email_code': { status: 204 },
-    '/api/auth/email_verify': { body: { email_token: 'tok', account_exists: false } },
-  })
-  const onLoggedIn = vi.fn()
-  render(<LoginScreen onLoggedIn={onLoggedIn} />)
-  await enterEmailAndCode(userEvent.setup())
-  expect(await screen.findByLabelText('ユーザー名')).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'パスキーを作成して登録' })).toBeDisabled() // 名前が空の間は押せない
-  expect(onLoggedIn).not.toHaveBeenCalled()
-})
-
-it('コードが違うとエラーを表示する', async () => {
-  mockApi({
-    '/api/auth/email_code': { status: 204 },
-    '/api/auth/email_verify': { status: 422, body: { errors: { code: ['確認コードが正しくないか、期限切れです'] } } },
-  })
+it('メールアドレスの入力欄は無い', () => {
   render(<LoginScreen onLoggedIn={vi.fn()} />)
-  await enterEmailAndCode(userEvent.setup())
-  expect(await screen.findByRole('alert')).toHaveTextContent('確認コードが正しくない')
+  expect(screen.queryByLabelText('メールアドレス')).not.toBeInTheDocument()
 })
 
 it('復旧コードでログインでき、復旧扱いでアカウント画面へ進む', async () => {

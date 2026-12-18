@@ -1,17 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, ValidationError } from './api'
-import { EmailVerify } from './EmailVerify'
-import type { PasskeyInfo, User } from './types'
+import type { PasskeyInfo } from './types'
 
-// アカウント画面: 復旧用メールの登録と、パスキー(端末)の追加・削除。
-// 「メール + パスキー」を両方そろえておくと、端末を失ってもメールで復旧できる。
-type Props = { user: User; recovered: boolean; onUserChanged: (u: User) => void; onBack: () => void }
+// アカウント画面: パスキー(端末)の追加・削除と、復旧コードの発行。
+// 端末を失ったときに備えて、復旧コードを発行して安全な場所に保管しておく。
+type Props = { recovered: boolean; registered: boolean; onBack: () => void }
 
-export function AccountScreen({ user, recovered, onUserChanged, onBack }: Props) {
+export function AccountScreen({ recovered, registered, onBack }: Props) {
   const [passkeys, setPasskeys] = useState<PasskeyInfo[]>([])
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
-  const [changingEmail, setChangingEmail] = useState(false)
   const [remaining, setRemaining] = useState<number | null>(null) // 未使用の復旧コードの個数
   const [newCodes, setNewCodes] = useState<string[] | null>(null) // 発行直後だけ表示するコード
 
@@ -64,22 +62,11 @@ export function AccountScreen({ user, recovered, onUserChanged, onBack }: Props)
     <section>
       <button type="button" onClick={onBack}>← 一覧へ</button>
       <h2>アカウント</h2>
-      {recovered && (
-        <p role="status">復旧用の方法でログインしました。次回からパスキーで入れるよう、この端末のパスキーを追加してください。</p>
+      {registered && (
+        <p role="status">登録しました。端末を失ったときに備えて、下の「復旧コード」を発行して、安全な場所に保管してください。</p>
       )}
-
-      <h3>復旧用メールアドレス</h3>
-      {user.email && !changingEmail ? (
-        <p>{user.email} <button type="button" onClick={() => setChangingEmail(true)}>変更</button></p>
-      ) : (
-        <>
-          {!user.email && <p>メールを登録すると、端末を失ってもデータを復旧できます。</p>}
-          <EmailVerify buttonLabel="確認コードを送って登録" onVerified={(_email, result) => guarded(async () => {
-            onUserChanged(await api.setEmail(result.email_token))
-            setChangingEmail(false)
-            setMessage('メールアドレスを登録しました')
-          })} />
-        </>
+      {recovered && (
+        <p role="status">復旧コードでログインしました。次回からパスキーで入れるよう、この端末のパスキーを追加してください。</p>
       )}
 
       <h3>パスキー（登録済みの端末）</h3>
@@ -90,14 +77,17 @@ export function AccountScreen({ user, recovered, onUserChanged, onBack }: Props)
             <button type="button" onClick={() => remove(k.id)}>削除</button>
           </li>
         ))}
-        {passkeys.length === 0 && <li>パスキーがありません（メールか復旧コードでログインできます）</li>}
+        {passkeys.length === 0 && <li>パスキーがありません（復旧コードでログインできます）</li>}
       </ul>
       <button type="button" onClick={addPasskey}>この端末のパスキーを追加</button>
 
-      <h3>復旧コード（メールを使わない復旧手段）</h3>
+      <h3>復旧コード</h3>
       <p>
-        パスキーもメールも使えないときに、ユーザー名とコードでログインできます。1つのコードは1回だけ使えます。
+        パスキーが使えないときに、ユーザー名とコードでログインできます。コードを持っていないと、端末を失ったときにデータを取り戻せません。1つのコードは1回だけ使えます。
         {remaining !== null && ` 現在の残り: ${remaining} 個`}
+      </p>
+      {remaining === 0 && !newCodes && <p role="alert">復旧コードがありません。発行してください。</p>}
+      <p>
       </p>
       <button type="button" onClick={issueCodes}>{remaining ? '復旧コードを再発行' : '復旧コードを発行'}</button>
       {newCodes && (

@@ -7,16 +7,12 @@ Rails.application.routes.draw do
   # /api/auth/*    … パスキーでの登録・ログイン (ログイン後は Bearer トークンで認証)
   scope :api do
     get "me", to: "me#show"
-    post "me/email", to: "me#update_email"
     resources :passkeys, only: %i[index create destroy] do
       post :options, on: :collection
     end
     resources :recovery_codes, only: %i[index create]
     get "go_dex", to: "go_dex#show"
     post "go_dex/refresh", to: "go_dex#refresh"
-    post "auth/email_code", to: "auth#email_code"
-    post "auth/email_verify", to: "auth#email_verify"
-    post "auth/email_login", to: "auth#email_login"
     post "auth/recovery_login", to: "auth#recovery_login"
     post "auth/register_options", to: "auth#register_options"
     post "auth/register", to: "auth#register"
