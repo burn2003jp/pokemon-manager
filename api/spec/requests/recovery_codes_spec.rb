@@ -2,7 +2,7 @@ require "rails_helper"
 
 # 復旧コード: メールもパスキーも使えないときの復旧手段
 RSpec.describe "復旧コード", type: :request do
-  let(:user) { User.create!(username: "taro", webauthn_id: WebAuthn.generate_user_id) } # メール未登録
+  let(:user) { User.create!(username: "taro", webauthn_id: WebAuthn.generate_user_id) }
   let(:headers) { { "Authorization" => "Bearer #{ApplicationController.issue_session_token(user)}" } }
   def json = JSON.parse(response.body)
 
@@ -120,7 +120,7 @@ RSpec.describe "復旧コード", type: :request do
   describe "最後のパスキーの削除" do
     let!(:passkey) { user.passkeys.create!(external_id: "abc", public_key: "pk", sign_count: 0) }
 
-    it "メールも復旧コードも無いと削除できない" do
+    it "復旧コードが無いと、最後のパスキーは削除できない" do
       delete "/api/passkeys/#{passkey.id}", headers: headers
       expect(response).to have_http_status(:unprocessable_content)
     end

@@ -39,7 +39,4 @@ Rails.application.configure do
 
   # Raise error when a before_action's only/except options reference missing actions.
   config.action_controller.raise_on_missing_callback_actions = true
-
-  # テストではメールを実際には送らず、ActionMailer::Base.deliveries に溜める
-  config.action_mailer.delivery_method = :test
 end

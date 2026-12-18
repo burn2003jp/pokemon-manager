@@ -13,7 +13,7 @@ type View =
   | { name: 'list' }
   | { name: 'new' }
   | { name: 'missing' }
-  | { name: 'account'; recovered: boolean }
+  | { name: 'account'; recovered: boolean; registered: boolean }
   | { name: 'detail'; pokemon: Pokemon }
   | { name: 'edit'; pokemon: Pokemon }
 
@@ -33,8 +33,10 @@ export default function App() {
   if (checking) return <main><p>読み込み中...</p></main>
   if (!user) return <main><h1>所持ポケモン管理</h1><LoginScreen onLoggedIn={(u, opts) => {
     setUser(u)
-    // メールで復旧ログインしたら、すぐ新しい端末のパスキー追加を促す
-    setView(opts?.recovered ? { name: 'account', recovered: true } : { name: 'list' })
+    // 登録直後は復旧コードの発行を、復旧コードでログインした直後はパスキーの追加を促す
+    setView(opts?.recovered || opts?.registered
+      ? { name: 'account', recovered: !!opts.recovered, registered: !!opts.registered }
+      : { name: 'list' })
   }} /></main>
 
   return (
@@ -42,12 +44,9 @@ export default function App() {
       <h1>所持ポケモン管理</h1>
       <p>
         {user.username} さん{' '}
-        <button type="button" onClick={() => setView({ name: 'account', recovered: false })}>アカウント</button>{' '}
+        <button type="button" onClick={() => setView({ name: 'account', recovered: false, registered: false })}>アカウント</button>{' '}
         <button type="button" onClick={logout}>ログアウト</button>
       </p>
-      {!user.email && view.name !== 'account' && (
-        <p role="status">復旧用のメールアドレスが未登録です。端末を失うとデータにアクセスできなくなるため、<button type="button" onClick={() => setView({ name: 'account', recovered: false })}>メールを登録する</button></p>
-      )}
       {(view.name === 'list' || view.name === 'missing') && (
         <nav>
           <button type="button" disabled={view.name === 'list'} onClick={toList}>所持ポケモン</button>
@@ -55,7 +54,7 @@ export default function App() {
         </nav>
       )}
       {view.name === 'account' && (
-        <AccountScreen user={user} recovered={view.recovered} onUserChanged={setUser} onBack={toList} />
+        <AccountScreen recovered={view.recovered} registered={view.registered} onBack={toList} />
       )}
       {view.name === 'missing' && <MissingList />}
       {view.name === 'list' && (

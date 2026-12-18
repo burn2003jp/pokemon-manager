@@ -10,29 +10,37 @@ beforeEach(() => {
     new Response(JSON.stringify([{ id: 1, created_at: '2026-12-16T00:00:00Z' }]), { status: 200 })) as unknown as typeof fetch
 })
 
-it('メール未登録なら登録を促し、パスキー一覧を表示する', async () => {
-  render(<AccountScreen user={{ id: 1, username: 'taro', email: null }} recovered={false} onUserChanged={vi.fn()} onBack={vi.fn()} />)
-  expect(screen.getByText(/端末を失ってもデータを復旧できます/)).toBeInTheDocument()
+it('復旧コードが1つも無ければ発行を促し、パスキー一覧を表示する', async () => {
+  mockApi(0)
+  render(<AccountScreen recovered={false} registered={false} onBack={vi.fn()} />)
+  expect(await screen.findByRole('alert')).toHaveTextContent('復旧コードがありません')
   expect(await screen.findByRole('button', { name: '削除' })).toBeInTheDocument()
 })
 
-it('メールで復旧ログインした直後は、パスキー追加を促す', () => {
-  render(<AccountScreen user={{ id: 1, username: 'taro', email: 'taro@example.com' }} recovered onUserChanged={vi.fn()} onBack={vi.fn()} />)
+it('登録した直後は復旧コードの発行を促す', async () => {
+  mockApi(0)
+  render(<AccountScreen recovered={false} registered onBack={vi.fn()} />)
+  expect(screen.getByRole('status')).toHaveTextContent('復旧コード')
+})
+
+it('復旧コードでログインした直後は、パスキー追加を促す', () => {
+  mockApi(5)
+  render(<AccountScreen recovered registered={false} onBack={vi.fn()} />)
   expect(screen.getByRole('status')).toHaveTextContent('パスキーを追加してください')
-  expect(screen.getByText('taro@example.com')).toBeInTheDocument()
 })
 
 it('パスキー削除は確認ダイアログでキャンセルすると API を呼ばない', async () => {
   vi.spyOn(window, 'confirm').mockReturnValue(false)
-  render(<AccountScreen user={{ id: 1, username: 'taro', email: 'taro@example.com' }} recovered={false} onUserChanged={vi.fn()} onBack={vi.fn()} />)
+  render(<AccountScreen recovered={false} registered={false} onBack={vi.fn()} />)
   await userEvent.click(await screen.findByRole('button', { name: '削除' }))
   const calls = vi.mocked(globalThis.fetch).mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === 'DELETE')
   expect(calls).toHaveLength(0)
 })
 
-// 復旧コード API のモック: GET は残り個数、POST は発行したコード。それ以外(パスキー一覧など)は空配列
+// API のモック: 復旧コードは GET が残り個数・POST が発行したコード。パスキー一覧は1件。それ以外は空配列
 function mockApi(remaining: number, codes: string[] = []) {
   globalThis.fetch = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+    if (String(url).endsWith('/api/passkeys')) return new Response(JSON.stringify([{ id: 1, created_at: '2026-12-16T00:00:00Z' }]), { status: 200 })
     if (!String(url).endsWith('/api/recovery_codes')) return new Response('[]', { status: 200 })
     return init?.method === 'POST'
       ? new Response(JSON.stringify({ codes }), { status: 201 })
@@ -42,7 +50,7 @@ function mockApi(remaining: number, codes: string[] = []) {
 
 it('復旧コードを発行すると一度だけ表示され、閉じると消える', async () => {
   mockApi(0, ['ABCDE-FGHJK', 'LMNPQ-RSTUV'])
-  render(<AccountScreen user={{ id: 1, username: 'taro', email: null }} recovered={false} onUserChanged={vi.fn()} onBack={vi.fn()} />)
+  render(<AccountScreen recovered={false} registered={false} onBack={vi.fn()} />)
   await userEvent.click(await screen.findByRole('button', { name: '復旧コードを発行' }))
   expect(await screen.findByText('ABCDE-FGHJK')).toBeInTheDocument()
   expect(screen.getByText(/今しか表示されません/)).toBeInTheDocument()
@@ -55,7 +63,7 @@ it('復旧コードを発行すると一度だけ表示され、閉じると消�
 it('復旧コードの再発行は確認ダイアログでキャンセルすると発行しない', async () => {
   vi.spyOn(window, 'confirm').mockReturnValue(false)
   mockApi(7)
-  render(<AccountScreen user={{ id: 1, username: 'taro', email: null }} recovered={false} onUserChanged={vi.fn()} onBack={vi.fn()} />)
+  render(<AccountScreen recovered={false} registered={false} onBack={vi.fn()} />)
   await userEvent.click(await screen.findByRole('button', { name: '復旧コードを再発行' }))
   const posts = vi.mocked(globalThis.fetch).mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === 'POST')
   expect(posts).toHaveLength(0)
