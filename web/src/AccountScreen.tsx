@@ -12,9 +12,12 @@ export function AccountScreen({ user, recovered, onUserChanged, onBack }: Props)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [changingEmail, setChangingEmail] = useState(false)
+  const [remaining, setRemaining] = useState<number | null>(null) // 未使用の復旧コードの個数
+  const [newCodes, setNewCodes] = useState<string[] | null>(null) // 発行直後だけ表示するコード
 
   const load = useCallback(() => api.passkeys().then(setPasskeys).catch(() => setError('取得に失敗しました')), [])
   useEffect(() => { load() }, [load])
+  useEffect(() => { api.recoveryCodes().then((r) => setRemaining(r.remaining)).catch(() => {}) }, [])
 
   async function guarded(action: () => Promise<void>) {
     setError('')
@@ -44,12 +47,25 @@ export function AccountScreen({ user, recovered, onUserChanged, onBack }: Props)
     await load()
   })
 
+  // 復旧コードの発行(再発行)。コードは今回の1回しか表示できない
+  const issueCodes = () => guarded(async () => {
+    if (remaining && !window.confirm('今あるコードは使えなくなります。新しく発行しますか？')) return
+    const { codes } = await api.createRecoveryCodes()
+    setNewCodes(codes)
+    setRemaining(codes.length)
+  })
+
+  const copyCodes = () => guarded(async () => {
+    await navigator.clipboard.writeText(newCodes!.join('\n'))
+    setMessage('コピーしました')
+  })
+
   return (
     <section>
       <button type="button" onClick={onBack}>← 一覧へ</button>
       <h2>アカウント</h2>
       {recovered && (
-        <p role="status">メールでログインしました。次回からパスキーで入れるよう、この端末のパスキーを追加してください。</p>
+        <p role="status">復旧用の方法でログインしました。次回からパスキーで入れるよう、この端末のパスキーを追加してください。</p>
       )}
 
       <h3>復旧用メールアドレス</h3>
@@ -74,9 +90,24 @@ export function AccountScreen({ user, recovered, onUserChanged, onBack }: Props)
             <button type="button" onClick={() => remove(k.id)}>削除</button>
           </li>
         ))}
-        {passkeys.length === 0 && <li>パスキーがありません（メールでログインできます）</li>}
+        {passkeys.length === 0 && <li>パスキーがありません（メールか復旧コードでログインできます）</li>}
       </ul>
       <button type="button" onClick={addPasskey}>この端末のパスキーを追加</button>
+
+      <h3>復旧コード（メールを使わない復旧手段）</h3>
+      <p>
+        パスキーもメールも使えないときに、ユーザー名とコードでログインできます。1つのコードは1回だけ使えます。
+        {remaining !== null && ` 現在の残り: ${remaining} 個`}
+      </p>
+      <button type="button" onClick={issueCodes}>{remaining ? '復旧コードを再発行' : '復旧コードを発行'}</button>
+      {newCodes && (
+        <div role="region" aria-label="発行した復旧コード">
+          <p><strong>このコードは今しか表示されません。</strong>印刷するか、パスワードマネージャーなど安全な場所に保管してください。</p>
+          <ul>{newCodes.map((c) => <li key={c}><code>{c}</code></li>)}</ul>
+          <button type="button" onClick={copyCodes}>コピー</button>{' '}
+          <button type="button" onClick={() => setNewCodes(null)}>保管したので閉じる</button>
+        </div>
+      )}
 
       {message && <p role="status">{message}</p>}
       {error && <p role="alert">{error}</p>}

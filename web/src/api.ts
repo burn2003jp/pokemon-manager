@@ -59,6 +59,11 @@ export const api = {
     request<EmailVerified>('/api/auth/email_verify', { method: 'POST', body: JSON.stringify({ email, code }) }),
   emailLogin: (email_token: string) =>
     request<Session>('/api/auth/email_login', { method: 'POST', body: JSON.stringify({ email_token }) }),
+  // --- 復旧コード (メールを使わない復旧手段) ---
+  recoveryLogin: (username: string, code: string) =>
+    request<Session>('/api/auth/recovery_login', { method: 'POST', body: JSON.stringify({ username, code }) }),
+  recoveryCodes: () => request<{ remaining: number }>('/api/recovery_codes'),
+  createRecoveryCodes: () => request<{ codes: string[] }>('/api/recovery_codes', { method: 'POST' }),
   // --- パスキーでの新規登録 (本人確認済みメールが必要) ---
   registerOptions: (email_token: string, username: string) =>
     request<CeremonyOptions>('/api/auth/register_options', { method: 'POST', body: JSON.stringify({ email_token, username }) }),

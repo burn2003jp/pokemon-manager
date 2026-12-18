@@ -31,11 +31,11 @@ class PasskeysController < ApplicationController
     render json: { error: "パスキーの追加に失敗しました" }, status: :unauthorized
   end
 
-  # 削除。ログイン手段が無くなる(メール未登録で最後の1つ)場合は拒否する
+  # 削除。復旧手段(メール・未使用の復旧コード)が無いまま最後の1つを消すと、ログインできなくなるので拒否する
   def destroy
     passkey = current_user.passkeys.find(params[:id])
-    if current_user.email.nil? && current_user.passkeys.count <= 1
-      return render json: { error: "メールを登録するまで、最後のパスキーは削除できません" }, status: :unprocessable_content
+    if current_user.passkeys.count <= 1 && current_user.email.nil? && !current_user.recovery_codes.unused.exists?
+      return render json: { error: "メールを登録するか復旧コードを発行するまで、最後のパスキーは削除できません" }, status: :unprocessable_content
     end
     passkey.destroy
     head :no_content
